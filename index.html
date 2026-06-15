@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trennungsprinzip – 10 Übungsfälle</title>
+<style>
+:root {
+  --pri: #1a3a6b; --sec: #2e6da4; --acc: #d68910;
+  --ok: #1e8449; --ok-bg: #eafaf1; --ok-border: #a9dfbf;
+  --err: #c0392b; --err-bg: #fdedec; --err-border: #f1948a;
+  --vpg: #1a5c38; --vpg-bg: #d5f5e3; --vpg-border: #82e0aa;
+  --vfg: #6b1a1a; --vfg-bg: #fce4e4; --vfg-border: #e59090;
+  --neutral: #f0f4f9; --border: #d0d8e8; --text: #1c1c1e; --muted: #6b7280;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#e8edf5;color:var(--text);min-height:100vh}
+/* Header */
+header{background:var(--pri);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header h1{font-size:1.15rem;font-weight:700}
+header p{font-size:0.78rem;opacity:.75;margin-top:2px}
+.hdr-right{text-align:right}
+.hdr-progress{color:#f9ca24;font-size:0.82rem;font-weight:600}
+
+/* Layout */
+#app{display:flex;min-height:calc(100vh - 58px)}
+#sidebar{width:210px;background:var(--pri);flex-shrink:0;padding:12px 0;overflow-y:auto}
+#content{flex:1;padding:20px;max-width:880px;overflow-y:auto}
+
+/* Nav */
+.nav-sec{padding:6px 14px 3px;font-size:.65rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.06em}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;color:rgba(255,255,255,.7);font-size:.78rem;border-left:3px solid transparent;transition:.15s}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.13);border-left-color:#f9ca24;color:#fff}
+.nav-num{font-weight:700;width:18px;flex-shrink:0;font-size:.8rem}
+.nav-label{flex:1;line-height:1.3}
+.nav-ok{color:#f9ca24;font-size:.9rem}
+
+/* Theory box */
+.theory-wrap{background:#fff;border-radius:10px;margin-bottom:16px;box-shadow:0 1px 6px rgba(0,0,0,.07);overflow:hidden}
+.theory-btn{width:100%;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;background:var(--neutral);border:none;cursor:pointer;font-weight:700;color:var(--pri);font-size:.88rem;text-align:left}
+.theory-body{display:none;padding:16px 18px}
+.theory-body.open{display:block}
+.theory-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.th-card{background:var(--neutral);border-radius:8px;padding:12px 14px}
+.th-card h4{color:var(--pri);font-size:.82rem;margin-bottom:5px}
+.th-card p{font-size:.78rem;color:var(--muted);line-height:1.55}
+.merksatz-wrap{background:#fff8e1;border-left:4px solid var(--acc);border-radius:6px;padding:10px 14px;margin-top:10px;font-size:.8rem;line-height:1.5}
+.merksatz-wrap strong{color:#7d5a00}
+
+/* Case header */
+.case-hdr{background:#fff;border-radius:10px;padding:18px 22px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.case-title{font-size:1.15rem;font-weight:700;color:var(--pri)}
+.case-sub{font-size:.9rem;color:var(--sec);margin-top:3px}
+.case-meta{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.diff-stars span{font-size:13px}
+.theme-badge{background:var(--neutral);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:.72rem;color:var(--sec);font-weight:600}
+
+/* Section boxes */
+.sbox{background:#fff;border-radius:10px;padding:18px 22px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+.sbox-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:7px}
+.sv-text{font-size:.9rem;line-height:1.75}
+.fq-text{font-size:.9rem;line-height:1.7;color:var(--sec);font-style:italic}
+
+/* Variant heading */
+.variant-hdr{font-weight:700;color:var(--pri);font-size:.92rem;margin:14px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--border)}
+
+/* Transaction card */
+.tx-card{background:#fff;border:2px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.05);transition:border-color .2s}
+.tx-card.state-correct{border-color:var(--ok)}
+.tx-card.state-wrong{border-color:var(--err)}
+.tx-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.tx-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--pri);color:#fff;border-radius:50%;font-size:.68rem;font-weight:700;flex-shrink:0;margin-top:1px}
+.tx-label{font-size:.86rem;font-weight:600;line-height:1.45}
+
+/* Type buttons */
+.type-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.type-btn{flex:1;min-width:130px;padding:8px 10px;border:2px solid var(--border);border-radius:8px;background:var(--neutral);cursor:pointer;font-size:.76rem;font-weight:700;color:var(--muted);transition:.15s;text-align:center;line-height:1.3}
+.type-btn:hover{border-color:var(--pri);color:var(--pri)}
+.type-btn.sel-V{border-color:var(--vpg-border);background:var(--vpg-bg);color:var(--vpg)}
+.type-btn.sel-D{border-color:var(--vfg-border);background:var(--vfg-bg);color:var(--vfg)}
+
+/* Inputs row */
+.inp-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.inp-grp{display:flex;flex-direction:column;gap:4px}
+.inp-lbl{font-size:.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.para-inp{border:1.5px solid var(--border);border-radius:6px;padding:7px 10px;font-size:.84rem;width:150px;outline:none;transition:.15s;font-family:inherit}
+.para-inp:focus{border-color:var(--pri)}
+.wirk-sel{border:1.5px solid var(--border);border-radius:6px;padding:7px 8px;font-size:.82rem;outline:none;background:#fff;cursor:pointer;font-family:inherit}
+.wirk-sel:focus{border-color:var(--pri)}
+
+/* Card feedback */
+.tx-fb{font-size:.8rem;margin-top:8px;display:none;padding:6px 10px;border-radius:6px;line-height:1.5}
+.tx-fb.show{display:block}
+.tx-fb.fb-ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border)}
+.tx-fb.fb-err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-border)}
+
+/* Action bar */
+.action-bar{background:#fff;border-radius:10px;padding:14px 22px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.07);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.action-hint{font-size:.8rem;color:var(--muted)}
+.btn-row{display:flex;gap:8px}
+.btn-check{background:var(--pri);color:#fff;border:none;border-radius:8px;padding:10px 26px;font-size:.9rem;font-weight:700;cursor:pointer;transition:.2s}
+.btn-check:hover:not(:disabled){background:#254f9a}
+.btn-check:disabled{background:#a0aab4;cursor:not-allowed}
+.btn-reset{background:#fff;color:var(--muted);border:1.5px solid var(--border);border-radius:8px;padding:9px 18px;font-size:.84rem;cursor:pointer;transition:.15s}
+.btn-reset:hover{border-color:var(--pri);color:var(--pri)}
+
+/* Score display */
+.score-line{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap}
+.score-item{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--muted)}
+.sdot{width:9px;height:9px;border-radius:50%}
+.sdot.c{background:var(--ok)}.sdot.w{background:var(--err)}
+
+/* Solution box */
+.sol-box{background:#fff;border-radius:10px;padding:18px 22px;margin-bottom:14px;box-shadow:0 1px 6px rgba(0,0,0,.07);border-top:4px solid var(--ok);display:none}
+.sol-box.show{display:block}
+.sol-box h3{color:var(--ok);margin-bottom:10px;font-size:.95rem}
+.sol-text{font-size:.86rem;line-height:1.75}
+.ergebnis-box{background:var(--ok-bg);border-left:4px solid var(--ok);border-radius:6px;padding:10px 14px;margin-top:10px;font-size:.85rem;line-height:1.6}
+.ergebnis-box strong{color:var(--ok)}
+.sol-merksatz{background:#fff8e1;border-left:4px solid var(--acc);border-radius:6px;padding:10px 14px;margin-top:10px;font-size:.82rem;line-height:1.5}
+.sol-merksatz strong{color:#7d5a00}
+.btn-next{background:var(--acc);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:.88rem;font-weight:700;cursor:pointer;margin-top:14px;transition:.2s}
+.btn-next:hover{background:#b7770a}
+
+/* Schema box */
+.schema-box{background:var(--neutral);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-top:12px}
+.schema-box h4{font-size:.8rem;font-weight:700;color:var(--pri);margin-bottom:8px}
+.schema-row{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:.8rem}
+.schema-tag{border-radius:4px;padding:2px 8px;font-weight:700;font-size:.72rem;white-space:nowrap}
+.tag-V{background:var(--vpg-bg);color:var(--vpg);border:1px solid var(--vpg-border)}
+.tag-D{background:var(--vfg-bg);color:var(--vfg);border:1px solid var(--vfg-border)}
+.tag-wirk{background:#e8f5e9;color:var(--ok);border:1px solid var(--ok-border)}
+.tag-nich{background:var(--err-bg);color:var(--err);border:1px solid var(--err-border)}
+
+@media(max-width:680px){#sidebar{display:none}#content{padding:14px}.theory-grid{grid-template-columns:1fr}.type-row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏛 Trennungsprinzip im deutschen Privatrecht</h1>
+    <p>10 Übungsfälle · Wirtschaft und Recht · 12. Jahrgangsstufe</p>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-progress" id="prog-display">0 / 10 Fälle gelöst</div>
+  </div>
+</header>
+
+<div id="app">
+  <nav id="sidebar"></nav>
+  <main id="content"></main>
+</div>
+
+<script>
+// ===== CASE DATA =====
+const CASES = [
+{
+  id:1, title:"Fall 1", sub:"Der Grundfall: Brötchen beim Bäcker",
+  diff:1, theme:"Trennungsprinzip – Grundstruktur",
+  sv:"V betreibt eine Bäckerei. Kunde K verlangt zwei Brötchen zum Preis von 2 €. K legt zwei Ein-Euro-Münzen auf den Tresen, V reicht ihm die Brötchen in einer Tüte. Beide gehen davon aus, ein einziges „Geschäft“ getätigt zu haben.",
+  fq:"Wie viele Rechtsgeschäfte liegen tatsächlich vor? Ordnen Sie sie der Verpflichtungs- und Verfügungsebene zu.",
+  tx:[
+    {l:"Kaufvertrag zwischen V und K",
+     t:"V", p:["433"], w:["wirksam"],
+     ex:"Der Kaufvertrag (§ 433) ist das Verpflichtungsgeschäft: V verpflichtet sich zur Übereignung der Brötchen, K zur Zahlung von 2 €. Es entstehen nur Ansprüche – noch wechselt nichts den Eigentümer."},
+    {l:"Übereignung der Brötchen an K",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Die Übereignung nach § 929 S. 1 ist ein Verfügungsgeschäft: Durch Einigung über den Eigentumsübergang und Übergabe der Tüte wird K Eigentümer der Brötchen."},
+    {l:"Übereignung der Münzen an V",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Auch die Geldübergabe ist ein Verfügungsgeschäft (§ 929 S. 1): Einigung und Übergabe der zwei Münzen – V wird Eigentümer des Geldes."}
+  ],
+  sol:"Was rein tatsächlich wie ein einziger Vorgang aussieht, zerfällt rechtlich in drei selbstständige Rechtsgeschäfte: (1) Kaufvertrag § 433 als Verpflichtungsgeschäft, (2) Übereignung der Brötchen § 929 S. 1 als Verfügungsgeschäft, (3) Übereignung der Münzen § 929 S. 1 als weiteres Verfügungsgeschäft. Alle drei Geschäfte sind hier wirksam.",
+  erg:"Schon der Alltagskauf besteht aus einem Verpflichtungs- und zwei Verfügungsgeschäften. Daran zeigt sich das Trennungsprinzip in seiner reinsten Form.",
+  mk:"Jeder Kauf zerfällt in mindestens drei Rechtsgeschäfte: 1 Kaufvertrag (Verpflichtung) + mindestens 2 Übereignungen (Verfügungen)."
+},
+{
+  id:2, title:"Fall 2", sub:"Das Abstraktionsprinzip: der nichtige Kaufvertrag",
+  diff:2, theme:"Abstraktionsprinzip · § 138 II · § 812",
+  sv:"Der unerfahrene Student K befindet sich in einer finanziellen Zwangslage. V nutzt dies aus und „verkauft“ ihm ein gebrauchtes Fahrrad mit einem Verkehrswert von 150 € für 600 €. Man einigt sich, V übergibt das Rad und übereignet es, K zahlt. Wenig später erkennt K das Missverhältnis.",
+  fq:"Ist der Kaufvertrag wirksam? Wer ist Eigentümer des Fahrrads geworden? Welche Ansprüche hat V bzw. K?",
+  tx:[
+    {l:"Kaufvertrag zwischen V und K",
+     t:"V", p:["433","138"], w:["nichtig"],
+     ex:"Wegen des auffälligen Missverhältnisses (150 € vs. 600 €) und der ausgenutzten Zwangslage liegt Wucher vor. Der Kaufvertrag ist nach § 138 Abs. 2 nichtig."},
+    {l:"Übereignung des Fahrrads an K",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Das Verfügungsgeschäft ist 'wertneutral' und enthält selbst keine wucherischen Konditionen. Nach dem Abstraktionsprinzip bleibt es trotz Nichtigkeit des Kaufvertrags wirksam: K ist Eigentümer des Fahrrads geworden."},
+    {l:"Übereignung des Kaufpreises (Geld) an V",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Auch die Geldübereignung ist wirksam. Der Rechtsgrund fehlt jedoch (Kaufvertrag nichtig) – V kann das Fahrrad nach § 812 Abs. 1 S. 1 kondizieren; K kann den Kaufpreis zurückfordern."}
+  ],
+  sol:"Verpflichtungs- und Verfügungsgeschäft sind getrennt zu prüfen. Der Kaufvertrag ist wegen Wucher (§ 138 II) nichtig. Die Übereignungen nach § 929 S. 1 bleiben nach dem Abstraktionsprinzip wirksam – K ist Eigentümer des Fahrrads. Weil der Rechtsgrund (Kaufvertrag) fehlt, kann V das Rad nach § 812 Abs. 1 S. 1 kondizieren; K kann den Kaufpreis ebenfalls zurückfordern.",
+  erg:"Eigentum und Rückforderungsanspruch fallen auseinander. K ist Eigentümer, schuldet das Rad aber bereicherungsrechtlich zurück – die typische Folge des Abstraktionsprinzips.",
+  mk:"Abstraktionsprinzip: Die Wirksamkeit des Verfügungsgeschäfts hängt grundsätzlich nicht von der Wirksamkeit des Verpflichtungsgeschäfts ab. Fehlerhafte Vermögensverschiebungen werden über § 812 BGB korrigiert."
+},
+{
+  id:3, title:"Fall 3", sub:"Der Minderjährige: ein Geschäft, drei verschiedene Ergebnisse",
+  diff:2, theme:"Beschränkte Geschäftsfähigkeit · § 107 · § 108",
+  sv:"Der 16-jährige M kauft im Elektronikmarkt des V ohne Wissen seiner Eltern eine Spielkonsole für 300 €. Er zahlt bar mit eigenem, nicht zur freien Verfügung überlassenem Erspartem und nimmt die Konsole mit. Die Eltern erfahren davon und verweigern jede Genehmigung.",
+  fq:"Beurteilen Sie die einzelnen Rechtsgeschäfte getrennt. Wer ist Eigentümer der Konsole, wer Eigentümer des Geldes?",
+  tx:[
+    {l:"Kaufvertrag zwischen V und M",
+     t:"V", p:["433","107","108"], w:["nichtig","schwebend"],
+     ex:"Der Kaufvertrag begründet Pflichten → rechtlich nachteilig für M. Ohne Einwilligung schwebend unwirksam (§§ 107, 108 I); mit verweigerter Genehmigung endgültig unwirksam. § 110 (Taschengeld) greift nicht, da das Ersparte nicht zur freien Verfügung überlassen war."},
+    {l:"Übereignung der Konsole an M",
+     t:"D", p:["929","107"], w:["wirksam"],
+     ex:"M erlangt nur Eigentum, ohne eine Gegenleistungspflicht – das Geschäft ist lediglich rechtlich vorteilhaft (§ 107). Es ist daher ohne Einwilligung der Eltern wirksam. M wird Eigentümer der Konsole."},
+    {l:"Übereignung des Geldes durch M",
+     t:"D", p:["929","107"], w:["nichtig","schwebend"],
+     ex:"M verliert Eigentum an seinen Ersparnissen → rechtlich nachteilig. Das Geschäft ist mangels Genehmigung unwirksam. M bleibt Eigentümer der Geldscheine."}
+  ],
+  sol:"M ist beschränkt geschäftsfähig (§ 106). Für jedes der drei Rechtsgeschäfte ist einzeln zu prüfen, ob es 'lediglich rechtlich vorteilhaft' ist (§ 107). Kaufvertrag: unwirksam (begründet Pflichten). Übereignung der Konsole: wirksam (rechtlich vorteilhaft – M erhält nur Eigentum). Übereignung des Geldes: unwirksam (M verliert Eigentum). V verlangt die Konsole nach § 812 zurück; M verlangt sein Geld als fortbestehender Eigentümer nach § 985 heraus.",
+  erg:"Drei Geschäfte, drei verschiedene Ergebnisse. Nur die getrennte Prüfung jedes Rechtsgeschäfts nach dem Trennungsprinzip führt zum richtigen Ergebnis.",
+  mk:"Bei Minderjährigen: Für jedes Rechtsgeschäft einzeln prüfen, ob es 'lediglich rechtlich vorteilhaft' ist (§ 107). Eigentumserwerb = vorteilhaft. Eigentumsverlust = nachteilig."
+},
+{
+  id:4, title:"Fall 4", sub:"Fehleridentität: wenn der Mangel beide Geschäfte erfasst",
+  diff:3, theme:"Fehleridentität · Doppelmangel · § 105",
+  sv:"Der wegen einer dauerhaften krankhaften Störung der Geistestätigkeit geschäftsunfähige G betritt ein Antiquariat und 'kauft' ein altes Buch; der Händler übergibt es ihm, G nimmt es mit nach Hause.",
+  fq:"Sind Kaufvertrag und Übereignung wirksam? Wird G Eigentümer? Widerspricht das Ergebnis dem Trennungsprinzip?",
+  tx:[
+    {l:"Kaufvertrag (Antiquariat – G)",
+     t:"V", p:["433","105"], w:["nichtig"],
+     ex:"Die Willenserklärung eines Geschäftsunfähigen ist nach § 105 Abs. 1 nichtig. Der Kaufvertrag ist nichtig."},
+    {l:"Übereignung des Buches an G",
+     t:"D", p:["929","105"], w:["nichtig"],
+     ex:"Auch die zur Übereignung erforderliche Einigung enthält eine Willenserklärung des G – ebenfalls nach § 105 Abs. 1 nichtig (Fehleridentität). G wird nicht Eigentümer. Der Händler behält das Eigentum und kann nach § 985 herausverlangen."}
+  ],
+  sol:"Auch hier sind beide Geschäfte getrennt zu prüfen – sie scheitern jedoch am selben Mangel (Fehleridentität / Doppelmangel). Der Kaufvertrag ist nach § 105 Abs. 1 nichtig. Die Übereignung ist ebenfalls nichtig, weil auch die Einigung eine Willenserklärung des G erfordert, die nach § 105 nichtig ist. Das Trennungsprinzip gilt auch hier; es bedeutet aber nicht, dass Mängel nie 'durchschlagen'. Trifft ein Mangel beide Rechtsgeschäfte gleichermaßen, sind beide unwirksam.",
+  erg:"Der Händler bleibt Eigentümer und verlangt das Buch nach § 985 heraus. Das Trennungsprinzip widerspricht dem Ergebnis nicht – die Trennung zeigt, warum beide Geschäfte getrennt scheitern.",
+  mk:"Fehleridentität (Doppelmangel): Erfasst ein Mangel (z.B. Geschäftsunfähigkeit, § 105) beide Rechtsgeschäfte, sind beide unwirksam. Das Abstraktionsprinzip schützt nicht davor."
+},
+{
+  id:5, title:"Fall 5", sub:"Anfechtung: § 119 und § 123 im Vergleich",
+  diff:3, theme:"Anfechtung · Fehleridentität · §§ 119, 123, 142",
+  sv:"V verkauft K einen Gebrauchtwagen und übereignet ihn. In Variante A hat V den Tachostand arglistig manipuliert und K über die Laufleistung getäuscht. In Variante B unterliegt K lediglich einem eigenen Irrtum über die Pferdestärken des Wagens (Eigenschaftsirrtum). In beiden Fällen erklärt K nach Entdeckung die Anfechtung.",
+  fq:"Welche Geschäfte erfasst die Anfechtung jeweils? Bleibt K Eigentümer?",
+  vr:[
+    {vl:"Variante A – Arglistige Täuschung (§ 123)", tx:[
+      {l:"Kaufvertrag zwischen V und K",
+       t:"V", p:["433","123","142"], w:["nichtig"],
+       ex:"Die arglistige Täuschung über den Tachostand berechtigt K zur Anfechtung nach § 123. Die Anfechtung führt nach § 142 Abs. 1 zur rückwirkenden Nichtigkeit des Kaufvertrags."},
+      {l:"Übereignung des Fahrzeugs an K",
+       t:"D", p:["929","123","142"], w:["nichtig"],
+       ex:"Bei § 123 (arglistige Täuschung) wirkt der Willensmangel regelmäßig auf beide Erklärungen des K fort – auch auf die Übereignungserklärung (Fehleridentität). Folge: Kaufvertrag und Übereignung sind nichtig; das Eigentum fällt an V zurück."}
+    ]},
+    {vl:"Variante B – Eigenschaftsirrtum (§ 119 Abs. 2)", tx:[
+      {l:"Kaufvertrag zwischen V und K",
+       t:"V", p:["433","119","142"], w:["nichtig"],
+       ex:"Der Eigenschaftsirrtum über die PS-Zahl berechtigt zur Anfechtung nach § 119 Abs. 2. Der Kaufvertrag wird nach § 142 Abs. 1 rückwirkend nichtig."},
+      {l:"Übereignung des Fahrzeugs an K",
+       t:"D", p:["929"], w:["wirksam"],
+       ex:"Nach h.M. erfasst der Eigenschaftsirrtum (§ 119 II) nur das Verpflichtungsgeschäft. Das Verfügungsgeschäft ist 'farblos' und vom Motivirrtum nicht betroffen – keine Fehleridentität. Die Übereignung bleibt wirksam: K bleibt Eigentümer. V kann nur nach § 812 kondizieren."}
+    ]}
+  ],
+  sol:"Die Anfechtung führt nach § 142 Abs. 1 zur rückwirkenden Nichtigkeit – aber nur des Geschäfts, dessen Willenserklärung den Mangel trägt. Bei § 123 (arglistige Täuschung) liegt Fehleridentität vor: beide Geschäfte werden nichtig, K verliert das Eigentum. Bei § 119 Abs. 2 (Eigenschaftsirrtum) liegt keine Fehleridentität vor: nur der Kaufvertrag wird nichtig, die Übereignung bleibt wirksam – K bleibt Eigentümer, V kann nur nach § 812 kondizieren.",
+  erg:"Ob die Anfechtung 'auf das dingliche Geschäft durchschlägt', entscheidet die Fehleridentität. Bei der Täuschung (§ 123) wird sie bejaht, beim bloßen Eigenschaftsirrtum (§ 119 II) verneint.",
+  mk:"§ 123 (Täuschung) → Fehleridentität → beide Geschäfte nichtig. § 119 II (Eigenschaftsirrtum) → nur Kaufvertrag nichtig → Übereignung bleibt wirksam (kein Durchschlagen)."
+},
+{
+  id:6, title:"Fall 6", sub:"Eigentumsvorbehalt: unbedingte Pflicht, bedingte Verfügung",
+  diff:3, theme:"Eigentumsvorbehalt · §§ 449, 929, 158 · Anwartschaftsrecht",
+  sv:"Händler H verkauft dem Gewerbetreibenden K eine Maschine für 10.000 € „unter Eigentumsvorbehalt“, zahlbar in zehn Monatsraten. H liefert die Maschine sofort; K nimmt sie in Betrieb und zahlt zunächst nur die erste Rate.",
+  fq:"Wer ist nach Lieferung, aber vor vollständiger Zahlung Eigentümer der Maschine? Erläutern Sie mithilfe des Trennungsprinzips.",
+  tx:[
+    {l:"Kaufvertrag zwischen H und K",
+     t:"V", p:["433","449"], w:["wirksam"],
+     ex:"Der Kaufvertrag (§ 433) wird unbedingt und sofort wirksam geschlossen. K ist von Anfang an zur Kaufpreiszahlung, H zur Eigentumsverschaffung verpflichtet – die Verpflichtungsebene ist unbedingt."},
+    {l:"Übereignung der Maschine (Eigentumsvorbehalt)",
+     t:"D", p:["929","158","449"], w:["bedingt"],
+     ex:"Das Verfügungsgeschäft steht unter der aufschiebenden Bedingung (§ 158 Abs. 1) der vollständigen Kaufpreiszahlung. Bis dahin bleibt H Eigentümer. K hat ein Anwartschaftsrecht, das mit der letzten Rate automatisch zum Vollrecht erstarkt."}
+  ],
+  sol:"Der Eigentumsvorbehalt lässt sich nur über die Trennung von Verpflichtung und Verfügung erklären. Kaufvertrag (§ 433): unbedingt und sofort wirksam. Übereignung (§§ 929 S. 1, 158 Abs. 1): bedingt wirksam – die dingliche Einigung steht unter der aufschiebenden Bedingung der vollständigen Kaufpreiszahlung. Bis zur letzten Rate bleibt H Eigentümer; K hat nur ein Anwartschaftsrecht.",
+  erg:"Erst mit der Schlussrate wird K Eigentümer. Verpflichtung (unbedingt) und Verfügung (bedingt) können unterschiedlich ausgestaltet sein – das ermöglicht den Eigentumsvorbehalt.",
+  mk:"Verpflichtung (unbedingt) und Verfügung (bedingt, § 158) können unterschiedlich ausgestaltet sein. Der Eigentumsvorbehalt (§ 449) ist das klassische Beispiel."
+},
+{
+  id:7, title:"Fall 7", sub:"Verkauf einer fremden Sache und gutgläubiger Erwerb",
+  diff:4, theme:"Nichtberechtigung · gutgläubiger Erwerb · §§ 929, 932, 935",
+  sv:"E hat seinem Bekannten D einen Laptop geliehen. D, der dringend Geld braucht, verkauft den Laptop für 400 € an den ahnungslosen K und übergibt ihn. K hält D für den Eigentümer; nichts deutet auf das Gegenteil hin.",
+  fq:"Ist der Kaufvertrag zwischen D und K wirksam, obwohl D nicht Eigentümer ist? Wird K Eigentümer?",
+  tx:[
+    {l:"Kaufvertrag zwischen D und K",
+     t:"V", p:["433"], w:["wirksam"],
+     ex:"Man kann sich wirksam verpflichten, auch eine fremde Sache zu übereignen – der Verkauf fremder Sachen ist schuldrechtlich erlaubt. Der Kaufvertrag D–K ist wirksam. Das Problem liegt allein auf der Verfügungsebene."},
+    {l:"Übereignung des Laptops an K",
+     t:"D", p:["929","932","935"], w:["wirksam"],
+     ex:"D ist Nichtberechtigter. K erwirbt jedoch gutgläubig Eigentum nach §§ 929 S. 1, 932, weil er an das Eigentum des D glauben durfte und der Laptop nicht abhandengekommen ist (§ 935 greift nicht – E hat ihn freiwillig verliehen). K wird Eigentümer."}
+  ],
+  sol:"Das Problem liegt allein auf der Verfügungsebene. Kaufvertrag: wirksam (Verpflichtung zu einer fremden Sache ist erlaubt). Übereignung: K erwirbt gutgläubig nach §§ 929 S. 1, 932, da ihm gegenüber der Besitz des D als Rechtsschein ausreicht und kein Abhandenkommen i.S.d. § 935 vorliegt (E hat den Laptop freiwillig verliehen). K wird Eigentümer.",
+  erg:"E verliert sein Eigentum und ist auf Ansprüche gegen D verwiesen (z.B. § 816 Abs. 1 S. 1). Die Trennung zeigt: Auf der Verpflichtungsebene ist alles in Ordnung, gelöst wird der Fall auf der Verfügungsebene.",
+  mk:"Der Verkauf einer fremden Sache ist schuldrechtlich erlaubt (KV wirksam). Das Problem liegt auf der Verfügungsebene – und kann durch gutgläubigen Erwerb (§ 932) überwunden werden."
+},
+{
+  id:8, title:"Fall 8", sub:"Schenkung: Formmangel der Verpflichtung, Heilung durch Vollzug",
+  diff:4, theme:"Schenkung · Formmangel · Heilung · §§ 516, 518, 929",
+  sv:"Onkel O verspricht seinem Neffen N bei einem Familienfest mündlich, ihm seine wertvolle Taschenuhr zu schenken. Einige Wochen später übergibt O dem N die Uhr tatsächlich; beide sind sich über den Eigentumsübergang einig.",
+  fq:"War das Schenkungsversprechen wirksam? Ändert die spätere Übergabe etwas an der Rechtslage?",
+  tx:[
+    {l:"Schenkungsversprechen des O (mündlich)",
+     t:"V", p:["516","518","125"], w:["geheilt"],
+     ex:"Das Schenkungsversprechen bedarf der notariellen Beurkundung (§ 518 Abs. 1). Das mündliche Versprechen ist zunächst formnichtig (§ 125). Der Formmangel wird aber durch die spätere Bewirkung der Leistung (Vollzug der Übereignung) nach § 518 Abs. 2 geheilt."},
+    {l:"Übereignung der Taschenuhr an N",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Das Verfügungsgeschäft (§ 929 S. 1) ist formfrei. Mit Einigung und Übergabe wird N sofort Eigentümer der Uhr – unabhängig vom zunächst formnichtigen Versprechen. Zugleich heilt dieser Vollzug nach § 518 Abs. 2 den Formmangel des Schenkungsversprechens."}
+  ],
+  sol:"Schenkung = Verpflichtungsgeschäft (Schenkungsversprechen, §§ 516, 518 Abs. 1) + Verfügungsgeschäft (Übereignung, § 929 S. 1). Das mündliche Versprechen ist zunächst formnichtig (§ 125). Die Übereignung ist formfrei und wirksam – N wird Eigentümer. Nach § 518 Abs. 2 wird der Formmangel des Versprechens durch die vollzogene Übereignung geheilt. Das Verpflichtungsgeschäft ist nun ebenfalls wirksam.",
+  erg:"Der Formmangel betraf nur das Verpflichtungsgeschäft. Der Vollzug des Verfügungsgeschäfts schafft sowohl den Eigentumsübergang als auch – über § 518 Abs. 2 – den fehlenden Rechtsgrund. N darf die Uhr behalten.",
+  mk:"§ 518 Abs. 2: Der Formmangel eines Schenkungsversprechens wird durch Bewirkung der Leistung (= Vollzug des Verfügungsgeschäfts) geheilt. Das Verfügungsgeschäft 'rettet' das Verpflichtungsgeschäft."
+},
+{
+  id:9, title:"Fall 9", sub:"Der Doppelverkauf: zweimal verkauft, einmal übereignet",
+  diff:4, theme:"Doppelverkauf · Priorität auf Verfügungsebene · § 929",
+  sv:"V verkauft sein Gemälde am Montag wirksam an K1, ohne es zu übergeben. Am Dienstag verkauft er dasselbe Bild an den höher bietenden K2 und übereignet es ihm sofort durch Einigung und Übergabe. K1 verlangt nun das Gemälde heraus.",
+  fq:"Sind beide Kaufverträge wirksam? Wer ist Eigentümer geworden? Welche Rechte hat K1?",
+  tx:[
+    {l:"Kaufvertrag V – K1 (Montag)",
+     t:"V", p:["433"], w:["wirksam"],
+     ex:"V kann sich gegenüber mehreren Personen wirksam verpflichten. Auf der Verpflichtungsebene besteht kein Vorrang nach Zeitpunkt. Der Kaufvertrag V–K1 ist wirksam."},
+    {l:"Kaufvertrag V – K2 (Dienstag)",
+     t:"V", p:["433"], w:["wirksam"],
+     ex:"Auch der Kaufvertrag V–K2 ist wirksam. Eine Verpflichtung, dieselbe Sache nochmals zu verkaufen, ist nicht per se unwirksam – sie erzeugt nur Schadensersatzpflichten, wenn Erfüllung gegenüber K1 unmöglich wird."},
+    {l:"Übereignung des Gemäldes an K2",
+     t:"D", p:["929"], w:["wirksam"],
+     ex:"Nur eine Verfügung kann das Eigentum übertragen. V hat allein an K2 übereignet – K2 wird Eigentümer. K1 hat trotz des früheren Kaufvertrags kein Eigentum erlangt. Sein Anspruch aus § 433 Abs. 1 ist unmöglich geworden (§ 275 I); K1 kann Schadensersatz statt der Leistung verlangen (§§ 280 I, III, 283)."}
+  ],
+  sol:"Beide Kaufverträge (V–K1 und V–K2) sind wirksam – auf der Verpflichtungsebene besteht kein Vorrang nach Zeitpunkt. Die Eigentumsübertragung an K2 ist das einzige vollzogene Verfügungsgeschäft. K1 erhält kein Eigentum. Sein Anspruch aus § 433 Abs. 1 ist unmöglich geworden (§ 275 Abs. 1); K1 kann Schadensersatz statt der Leistung verlangen (§§ 280 Abs. 1, III, 283).",
+  erg:"'Erst verkauft' heißt nicht 'zuerst Eigentümer'. Die schuldrechtliche Verpflichtung begründet keine dingliche Berechtigung – ein Lehrstück des Trennungsprinzips.",
+  mk:"Eine Verpflichtung verschafft niemals von selbst Eigentum – das tut allein die Verfügung. Beim Doppelverkauf entscheidet, wer als Erster das Verfügungsgeschäft durchführt."
+},
+{
+  id:10, title:"Fall 10", sub:"Grundstückskauf: zwei formbedürftige Akte",
+  diff:5, theme:"Grundstückskauf · §§ 311b, 873, 925 · Formerfordernis",
+  sv:"V und K einigen sich beim Kaffee per Handschlag über den Verkauf eines Grundstücks für 250.000 €. In Variante A bleibt es dabei. In Variante B lassen sie den Kaufvertrag anschließend notariell beurkunden, erklären vor dem Notar die Auflassung, und K wird als Eigentümer ins Grundbuch eingetragen.",
+  fq:"Welche Geschäfte und Formen sind erforderlich, damit K Eigentümer wird? Wie wirkt sich ein Formmangel des Kaufvertrags aus?",
+  vr:[
+    {vl:"Variante A – Mündliche Einigung (Handschlag)", tx:[
+      {l:"Grundstückskaufvertrag (mündlich per Handschlag)",
+       t:"V", p:["311b","125"], w:["nichtig"],
+       ex:"Der Grundstückskaufvertrag bedarf der notariellen Beurkundung (§ 311b Abs. 1 S. 1). Der bloße Handschlag ist formnichtig (§ 125) – es entsteht keine wirksame Verpflichtung. K kann kein Eigentümer werden."}
+    ]},
+    {vl:"Variante B – Notarielle Beurkundung + Auflassung + Eintragung", tx:[
+      {l:"Grundstückskaufvertrag (notariell beurkundet)",
+       t:"V", p:["311b","433"], w:["wirksam"],
+       ex:"Mit notarieller Beurkundung ist das Formerfordernis des § 311b Abs. 1 S. 1 erfüllt. Der Kaufvertrag ist wirksam und begründet die Pflicht zur Eigentumsübertragung."},
+      {l:"Auflassung + Eintragung ins Grundbuch",
+       t:"D", p:["873","925"], w:["wirksam"],
+       ex:"Das dingliche Rechtsgeschäft beim Grundstück besteht aus Auflassung (§ 925 – Einigung bei gleichzeitiger Anwesenheit beider Teile vor dem Notar) und Eintragung ins Grundbuch (§ 873 Abs. 1). Erst dann wird K Eigentümer. Auch der Formmangel eines vorherigen formwidrigen KV wird durch vollzogene Auflassung + Eintragung geheilt (§ 311b Abs. 1 S. 2)."}
+    ]}
+  ],
+  sol:"Beim Grundstückskauf folgen beide Geschäfte eigenen Formregeln (§§ 311b Abs. 1 S. 1, 873, 925). Verpflichtungsgeschäft: § 311b Abs. 1 S. 1 verlangt notarielle Beurkundung (Variante A: nichtig nach § 125). Verfügungsgeschäft: Auflassung (§ 925) + Eintragung ins Grundbuch (§ 873 Abs. 1). Heilung (Variante B): Nach § 311b Abs. 1 S. 2 wird ein formnichtiger Kaufvertrag durch Vollzug von Auflassung und Eintragung geheilt.",
+  erg:"In Variante A wird K nicht Eigentümer. In Variante B schon – der Formmangel des Kaufvertrags wird durch Vollzug geheilt (§ 311b I S. 2). Verpflichtung (Beurkundung) und Verfügung (Auflassung + Eintragung) sind getrennte, jeweils formbedürftige Schritte.",
+  mk:"Grundstückskauf: § 311b Abs. 1 S. 1 (KV, notariell) + §§ 925, 873 (Auflassung + Eintragung) sind zwei getrennte formbedürftige Akte. § 311b Abs. 1 S. 2: Heilung durch Vollzug der Verfügung."
+}
+];
+
+// ===== WIRKSAMKEIT OPTIONS =====
+const WIRK_OPTS = [
+  {v:"", l:"– bitte wählen –"},
+  {v:"wirksam", l:"wirksam"},
+  {v:"nichtig", l:"nichtig"},
+  {v:"schwebend", l:"schwebend unwirksam"},
+  {v:"bedingt", l:"bedingt wirksam (Vorbehalt)"},
+  {v:"geheilt", l:"zunächst formnichtig / geheilt"}
+];
+
+// ===== STATE =====
+let currentId = 1;
+let solved = {}; // id -> {correct, total}
+
+// ===== HELPERS =====
+function getGroups(c) {
+  if (c.vr) return c.vr.map(v => ({vl: v.vl, tx: v.tx}));
+  return [{vl: null, tx: c.tx}];
+}
+function allTx(c) {
+  return getGroups(c).flatMap(g => g.tx);
+}
+function normP(s) { return s.toLowerCase().replace(/[^0-9a-z]/g,''); }
+function checkP(inp, accepted) {
+  const n = normP(inp);
+  if (!n) return false;
+  return accepted.some(a => n.includes(normP(a)));
+}
+function diffStars(n) {
+  let s = '';
+  for(let i=1;i<=5;i++) s+=`<span style="color:${i<=n?'#d68910':'#ccc'}">★</span>`;
+  return s;
+}
+function txId(cid,gi,ti,field) { return `tx-${field}-${cid}-${gi}-${ti}`; }
+
+// ===== NAV =====
+function buildNav() {
+  let html = '<div class="nav-sec">Übungsfälle</div>';
+  CASES.forEach(c => {
+    const ok = solved[c.id];
+    const isActive = c.id === currentId;
+    const pct = ok ? Math.round(ok.correct/ok.total*100) : null;
+    const status = ok ? (pct===100?'✓':pct+'%') : '';
+    html += `<div class="nav-item${isActive?' active':''}" onclick="showCase(${c.id})">
+      <span class="nav-num">${c.id}</span>
+      <span class="nav-label">${c.sub}</span>
+      <span class="nav-ok">${status}</span>
+    </div>`;
+  });
+  document.getElementById('sidebar').innerHTML = html;
+  const done = Object.values(solved).filter(s=>s.correct===s.total).length;
+  document.getElementById('prog-display').textContent = done + ' / 10 Fälle gelöst';
+}
+
+// ===== RENDER CASE =====
+function showCase(id) {
+  currentId = id;
+  buildNav();
+  const c = CASES.find(x=>x.id===id);
+  const groups = getGroups(c);
+  let globalTxIdx = 0;
+
+  // Build transaction cards HTML
+  let txHTML = '';
+  groups.forEach((g, gi) => {
+    if (g.vl) txHTML += `<div class="variant-hdr">📌 ${g.vl}</div>`;
+    g.tx.forEach((tx, ti) => {
+      globalTxIdx++;
+      const typeId_V = txId(id,gi,ti,'V');
+      const typeId_D = txId(id,gi,ti,'D');
+      const paraId = txId(id,gi,ti,'p');
+      const wirkId = txId(id,gi,ti,'w');
+      const fbId = txId(id,gi,ti,'fb');
+      const cardId = txId(id,gi,ti,'card');
+      const wirkOpts = WIRK_OPTS.map(o=>`<option value="${o.v}">${o.l}</option>`).join('');
+      txHTML += `
+        <div class="tx-card" id="${cardId}">
+          <div class="tx-top">
+            <span class="tx-num">${globalTxIdx}</span>
+            <span class="tx-label">${tx.l}</span>
+          </div>
+          <div class="type-row">
+            <button class="type-btn" id="${typeId_V}" onclick="selectType(${id},${gi},${ti},'V')">📋 Verpflichtungsgeschäft</button>
+            <button class="type-btn" id="${typeId_D}" onclick="selectType(${id},${gi},${ti},'D')">⚖️ Verfügungsgeschäft</button>
+          </div>
+          <div class="inp-row">
+            <div class="inp-grp">
+              <span class="inp-lbl">§ BGB</span>
+              <input class="para-inp" id="${paraId}" type="text" placeholder="z.B. § 433" oninput="onInput(${id})">
+            </div>
+            <div class="inp-grp">
+              <span class="inp-lbl">Wirksamkeit</span>
+              <select class="wirk-sel" id="${wirkId}" onchange="onInput(${id})">
+                ${wirkOpts}
+              </select>
+            </div>
+          </div>
+          <div class="tx-fb" id="${fbId}"></div>
+        </div>`;
+    });
+  });
+
+  // Build schema for solution
+  let schemaHTML = '<div class="schema-box"><h4>Übersicht der Rechtsgeschäfte</h4>';
+  groups.forEach((g, gi) => {
+    if (g.vl) schemaHTML += `<div style="font-size:.78rem;font-weight:700;color:var(--pri);margin:6px 0 3px">${g.vl}</div>`;
+    g.tx.forEach((tx, ti) => {
+      const typeLabel = tx.t==='V'?'Verpflichtungsgeschäft':'Verfügungsgeschäft';
+      const typeClass = tx.t==='V'?'tag-V':'tag-D';
+      const wLabel = tx.w.join(' / ');
+      const wClass = tx.w.includes('wirksam')||tx.w.includes('bedingt')||tx.w.includes('geheilt') ? 'tag-wirk' : 'tag-nich';
+      schemaHTML += `<div class="schema-row">
+        <span class="schema-tag ${typeClass}">${typeLabel}</span>
+        <span style="font-size:.8rem;flex:1">${tx.l}</span>
+        <span class="schema-tag ${wClass}">${wLabel}</span>
+      </div>`;
+    });
+  });
+  schemaHTML += '</div>';
+
+  const html = `
+    <div class="theory-wrap">
+      <button class="theory-btn" onclick="toggleTheory(this)">
+        📖 Grundbegriffe: Trennungs- und Abstraktionsprinzip <span>▼</span>
+      </button>
+      <div class="theory-body">
+        <div class="theory-grid">
+          <div class="th-card">
+            <h4>📋 Verpflichtungsgeschäft</h4>
+            <p>Begründet nur die <strong>Pflicht</strong>, etwas zu tun. Ändert nichts an den Eigentumsverhältnissen. Wichtigstes Beispiel: Kaufvertrag § 433 BGB.</p>
+          </div>
+          <div class="th-card">
+            <h4>⚖️ Verfügungsgeschäft</h4>
+            <p>Wirkt <strong>unmittelbar auf ein Recht</strong> ein: überträgt, belastet, ändert oder hebt es auf. Beispiel: Übereignung § 929 S. 1 BGB (Einigung + Übergabe).</p>
+          </div>
+        </div>
+        <div class="merksatz-wrap">
+          <strong>Trennungsprinzip:</strong> Verpflichtungs- und Verfügungsgeschäft sind zwei rechtlich selbstständige Rechtsgeschäfte. &nbsp;|&nbsp; <strong>Abstraktionsprinzip:</strong> Die Wirksamkeit der Verfügung hängt grundsätzlich nicht von der Wirksamkeit der Verpflichtung ab (Ausnahme: Fehleridentität).
+        </div>
+      </div>
+    </div>
+
+    <div class="case-hdr">
+      <div class="case-title">${c.title} – <span style="color:var(--sec)">${c.sub}</span></div>
+      <div class="case-meta">
+        <div class="diff-stars">${diffStars(c.diff)}</div>
+        <span class="theme-badge">${c.theme}</span>
+      </div>
+    </div>
+
+    <div class="sbox">
+      <div class="sbox-label">Sachverhalt</div>
+      <div class="sv-text">${c.sv}</div>
+    </div>
+
+    <div class="sbox">
+      <div class="sbox-label">Fragestellung</div>
+      <div class="fq-text">${c.fq}</div>
+    </div>
+
+    <div class="sbox">
+      <div class="sbox-label">Ihre Zuordnung – Klassifizieren Sie jedes Rechtsgeschäft</div>
+      ${txHTML}
+    </div>
+
+    <div class="action-bar" id="action-bar-${id}">
+      <div>
+        <div class="action-hint" id="hint-${id}">Füllen Sie alle Felder aus, um die Antworten zu überprüfen.</div>
+        <div class="score-line" id="score-line-${id}" style="display:none"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-reset" onclick="resetCase(${id})">↺ Zurücksetzen</button>
+        <button class="btn-check" id="btn-check-${id}" disabled onclick="checkCase(${id})">Antworten prüfen ✓</button>
+      </div>
+    </div>
+
+    <div class="sol-box" id="sol-${id}">
+      <h3>✅ Lösungsvorschlag</h3>
+      ${schemaHTML}
+      <div class="sol-text" style="margin-top:12px">${c.sol}</div>
+      <div class="ergebnis-box"><strong>Ergebnis:</strong> ${c.erg}</div>
+      <div class="sol-merksatz"><strong>💡 Merksatz:</strong> ${c.mk}</div>
+      ${id < 10 ? `<button class="btn-next" onclick="showCase(${id+1})">Weiter zu Fall ${id+1} →</button>` : '<div style="margin-top:14px;font-weight:700;color:var(--ok)">🎉 Alle 10 Fälle abgeschlossen!</div>'}
+    </div>
+  `;
+
+  document.getElementById('content').innerHTML = html;
+  onInput(id);
+}
+
+// ===== INTERACTIONS =====
+function toggleTheory(btn) {
+  const body = btn.nextElementSibling;
+  const open = body.classList.toggle('open');
+  btn.querySelector('span').textContent = open ? '▲' : '▼';
+}
+
+function selectType(cid, gi, ti, type) {
+  const vBtn = document.getElementById(txId(cid,gi,ti,'V'));
+  const dBtn = document.getElementById(txId(cid,gi,ti,'D'));
+  vBtn.className = 'type-btn' + (type==='V' ? ' sel-V' : '');
+  dBtn.className = 'type-btn' + (type==='D' ? ' sel-D' : '');
+  onInput(cid);
+}
+
+function getSelType(cid, gi, ti) {
+  const v = document.getElementById(txId(cid,gi,ti,'V'));
+  if (!v) return null;
+  if (v.classList.contains('sel-V')) return 'V';
+  if (document.getElementById(txId(cid,gi,ti,'D')).classList.contains('sel-D')) return 'D';
+  return null;
+}
+
+function onInput(cid) {
+  const c = CASES.find(x=>x.id===cid);
+  const groups = getGroups(c);
+  let allFilled = true;
+  groups.forEach((g, gi) => {
+    g.tx.forEach((tx, ti) => {
+      const type = getSelType(cid, gi, ti);
+      const para = document.getElementById(txId(cid,gi,ti,'p'))?.value.trim();
+      const wirk = document.getElementById(txId(cid,gi,ti,'w'))?.value;
+      if (!type || !para || !wirk) allFilled = false;
+    });
+  });
+  const btn = document.getElementById('btn-check-' + cid);
+  const hint = document.getElementById('hint-' + cid);
+  if (btn) btn.disabled = !allFilled;
+  if (hint) hint.textContent = allFilled ? 'Alle Felder ausgefüllt – bereit zur Prüfung!' : 'Füllen Sie alle Felder aus, um die Antworten zu überprüfen.';
+}
+
+function checkCase(cid) {
+  const c = CASES.find(x=>x.id===cid);
+  const groups = getGroups(c);
+  let correct = 0, total = 0;
+
+  groups.forEach((g, gi) => {
+    g.tx.forEach((tx, ti) => {
+      total++;
+      const type = getSelType(cid, gi, ti);
+      const para = document.getElementById(txId(cid,gi,ti,'p'))?.value.trim() || '';
+      const wirk = document.getElementById(txId(cid,gi,ti,'w'))?.value || '';
+      const card = document.getElementById(txId(cid,gi,ti,'card'));
+      const fb = document.getElementById(txId(cid,gi,ti,'fb'));
+
+      const typeOk = type === tx.t;
+      const paraOk = checkP(para, tx.p);
+      const wirkOk = tx.w.includes(wirk);
+      const allOk = typeOk && paraOk && wirkOk;
+
+      if (allOk) correct++;
+
+      card.className = 'tx-card ' + (allOk ? 'state-correct' : 'state-wrong');
+
+      let fbMsg = '';
+      if (allOk) {
+        fbMsg = `<span>✅ Richtig! </span>${tx.ex}`;
+        fb.className = 'tx-fb show fb-ok';
+      } else {
+        const errors = [];
+        if (!typeOk) errors.push(`Art: erwartet <strong>${tx.t==='V'?'Verpflichtungsgeschäft':'Verfügungsgeschäft'}</strong>`);
+        if (!paraOk) errors.push(`§: erwartet <strong>§ ${tx.p[0]}</strong> BGB`);
+        if (!wirkOk) errors.push(`Wirksamkeit: erwartet <strong>${tx.w[0]}</strong>`);
+        fbMsg = `<span>❌ Nicht ganz. ${errors.join(' · ')}.</span><br><em style="font-size:.78rem">${tx.ex}</em>`;
+        fb.className = 'tx-fb show fb-err';
+      }
+      fb.innerHTML = fbMsg;
+
+      // Disable inputs after check
+      const vBtn = document.getElementById(txId(cid,gi,ti,'V'));
+      const dBtn = document.getElementById(txId(cid,gi,ti,'D'));
+      const pInp = document.getElementById(txId(cid,gi,ti,'p'));
+      const wSel = document.getElementById(txId(cid,gi,ti,'w'));
+      if(vBtn) vBtn.style.pointerEvents='none';
+      if(dBtn) dBtn.style.pointerEvents='none';
+      if(pInp) pInp.disabled = true;
+      if(wSel) wSel.disabled = true;
+    });
+  });
+
+  // Show score
+  solved[cid] = {correct, total};
+  const pct = Math.round(correct/total*100);
+  const scoreLine = document.getElementById('score-line-' + cid);
+  const hint = document.getElementById('hint-' + cid);
+  if(scoreLine) {
+    scoreLine.style.display = 'flex';
+    scoreLine.innerHTML = `
+      <div class="score-item"><div class="sdot c"></div>${correct} richtig</div>
+      <div class="score-item"><div class="sdot w"></div>${total-correct} falsch</div>
+      <div class="score-item" style="font-weight:700;color:${pct===100?'var(--ok)':'var(--err)'}">${pct}% korrekt</div>`;
+  }
+  if(hint) hint.textContent = pct===100 ? '🎉 Perfekt!' : 'Lösung unten ansehen und nochmals versuchen.';
+
+  // Disable check button
+  const btn = document.getElementById('btn-check-' + cid);
+  if(btn) { btn.disabled = true; btn.textContent = 'Geprüft ✓'; }
+
+  // Show solution
+  const sol = document.getElementById('sol-' + cid);
+  if(sol) sol.className = 'sol-box show';
+
+  buildNav();
+  setTimeout(()=>{ document.getElementById('sol-'+cid)?.scrollIntoView({behavior:'smooth',block:'start'}); }, 150);
+}
+
+function resetCase(cid) {
+  delete solved[cid];
+  showCase(cid);
+}
+
+// ===== INIT =====
+buildNav();
+showCase(1);
+</script>
+</body>
+</html>
